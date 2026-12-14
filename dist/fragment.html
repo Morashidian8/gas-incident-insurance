@@ -3175,7 +3175,9 @@ function markRead(c) { B.markRead(c); }
 // تاریخچه صفحه‌ها برای دکمه بازگشت (بالا چپ) و دکمه بازگشت گوشی
 function go(view, p = {}, back = false) {
   const moved = view !== st.view || JSON.stringify(p) !== JSON.stringify(st.p);
-  if (!back && moved && st.user && st.view !== 'login') {
+  // جابه‌جایی بین زبانه‌های همان پرونده گام تازه‌ای در تاریخچه نیست
+  const tabOnly = view === st.view && JSON.stringify({ ...p, tab: 0 }) === JSON.stringify({ ...st.p, tab: 0 });
+  if (!back && moved && !tabOnly && st.user && st.view !== 'login') {
     st.hist.push({ view: st.view, p: st.p });
     if (st.hist.length > 40) st.hist.shift();
     try { history.pushState({ gii: st.hist.length }, ''); } catch { /* مرورگرهایی که اجازه نمی‌دهند */ }
@@ -5389,6 +5391,8 @@ function wire() {
       return go('home');
     }
     const g = e.target.closest('[data-go]');
+    // دکمه بازگشت کنار عنوان صفحه همان کار دکمه بالا چپ را می‌کند
+    if (g && g.classList.contains('back') && st.hist.length) { e.preventDefault(); return ACTS.back(); }
     if (g) { e.preventDefault(); closeSheet(); if (g.dataset.go !== st.view) st.q = ''; return go(g.dataset.go, g.dataset.p ? JSON.parse(g.dataset.p) : {}); }
     const a = e.target.closest('[data-act]');
     if (a && ACTS[a.dataset.act]) { e.preventDefault(); ACTS[a.dataset.act](a); }
