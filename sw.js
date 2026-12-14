@@ -1,5 +1,5 @@
 // پوسته برنامه را برای کار آفلاین نگه می‌دارد. داده‌ها در localStorage و IndexedDB هستند.
-const CACHE = 'gii-v1';
+const CACHE = 'gii-v2';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/workflow.js', 'js/store.js', 'js/icons.js', 'icons/icon.svg', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

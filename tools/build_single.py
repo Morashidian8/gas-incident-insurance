@@ -38,7 +38,7 @@ def logo_data_url(path):
 
 
 SW = """// پوسته برنامه را برای کار آفلاین نگه می‌دارد؛ داده‌ها در localStorage و IndexedDB هستند.
-const CACHE = 'gii-pwa-v1';
+const CACHE = 'gii-pwa-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

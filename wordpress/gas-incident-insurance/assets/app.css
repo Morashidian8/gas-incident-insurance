@@ -529,6 +529,9 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .site-link .ic { width: 20px; height: 20px; }
 .site-link .dot { min-width: 20px; height: 20px; border-radius: 10px; background: var(--ember); color: #fff; font-size: 12px; line-height: 20px; text-align: center; padding: 0 5px; }
 .site-tools { display: flex; gap: 8px; align-items: center; }
+/* دکمه بازگشت همیشه بالا چپ؛ در صفحه خانه بدون تاریخچه پنهان است */
+.bar-tools { display: flex; gap: 8px; align-items: center; }
+.back-btn[hidden] { display: none; }
 .site-tools .sq-btn { width: 42px; height: 42px; background: rgba(255, 255, 255, .1); color: #fff; box-shadow: none; }
 .site-tools .sq-btn:hover { background: rgba(255, 255, 255, .18); }
 @media (max-width: 860px) {

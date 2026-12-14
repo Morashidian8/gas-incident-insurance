@@ -1812,7 +1812,7 @@ const lset = (k, v) => { try { localStorage.setItem(k, v); } catch { /* اختی
 const MODE = document.documentElement.dataset.mode === 'site' ? 'site' : 'app';
 const OTHER_URL = location.protocol.startsWith('http') ? document.documentElement.dataset.otherUrl || (MODE === 'site' ? '../' : 'site/') : '';
 
-const st = { user: null, view: 'login', p: {}, open: new Set(['claim']), q: '', claimId: null };
+const st = { user: null, view: 'login', p: {}, open: new Set(['claim']), q: '', claimId: null, hist: [] };
 let db;
 
 const userById = id => db.users.find(u => u.id === id);
@@ -1877,13 +1877,34 @@ function totalUnreadMsgs() { return visibleClaims().reduce((a, c) => a + unreadM
 function markRead(c) { B.markRead(c); }
 
 // ================= ناوبری و رندر =================
-function go(view, p = {}) {
+// تاریخچه صفحه‌ها برای دکمه بازگشت (بالا چپ) و دکمه بازگشت گوشی
+function go(view, p = {}, back = false) {
+  const moved = view !== st.view || JSON.stringify(p) !== JSON.stringify(st.p);
+  if (!back && moved && st.user && st.view !== 'login') {
+    st.hist.push({ view: st.view, p: st.p });
+    if (st.hist.length > 40) st.hist.shift();
+    try { history.pushState({ gii: st.hist.length }, ''); } catch { /* مرورگرهایی که اجازه نمی‌دهند */ }
+  }
   st.enter = st.enter || view !== st.view || p.id !== st.p.id || p.s !== st.p.s || p.tab !== st.p.tab;
   st.view = view; st.p = p;
   if (p.id) st.claimId = p.id;
   sset('gii.view', JSON.stringify({ view, p }));
   render();
   window.scrollTo({ top: 0 });
+}
+
+// یک گام به عقب: اول برگه باز بسته می‌شود، بعد صفحه قبلی، و اگر تاریخچه‌ای نبود صفحه خانه
+function goBack() {
+  if ($('#printdoc')) return closePrintDoc();
+  if ($('#sheet')) return closeSheet();
+  const prev = st.hist.pop();
+  if (prev) { if (prev.view !== st.view) st.q = ''; return go(prev.view, prev.p, true); }
+  if (st.view !== 'home') { st.q = ''; go('home', {}, true); }
+}
+const histOk = () => { try { return !!history.state?.gii; } catch { return false; } };
+const canGoBack = () => !!st.user && (st.hist.length > 0 || st.view !== 'home');
+function backBtn() {
+  return `<button class="sq-btn back-btn" data-act="back" aria-label="بازگشت" ${canGoBack() ? '' : 'hidden'}>${icon('chevR')}</button>`;
 }
 
 function render() {
@@ -1951,7 +1972,7 @@ function siteHeader() {
     <nav class="site-nav" aria-label="ناوبری اصلی">${nav}</nav>
     <div class="site-tools">
       <button class="sq-btn" data-act="help" aria-label="پرسش‌های متداول">${icon('help')}</button>
-      ${u ? `<button class="sq-btn" data-act="notifs" aria-label="اعلان‌ها">${icon('bell')}${n ? `<span class="dot">${fa(n)}</span>` : ''}</button>` : `<a class="btn sm ember" href="#login">${icon('lock')} ورود</a>`}
+      ${u ? `<button class="sq-btn" data-act="notifs" aria-label="اعلان‌ها">${icon('bell')}${n ? `<span class="dot">${fa(n)}</span>` : ''}</button>${backBtn()}` : `<a class="btn sm ember" href="#login">${icon('lock')} ورود</a>`}
     </div>
   </div></header>`;
 }
@@ -1968,7 +1989,7 @@ function topbar() {
   return `<header class="topbar"><div class="topbar-in">
     <button class="sq-btn" data-act="help" aria-label="راهنما و پرسش‌های متداول">${icon('help')}</button>
     <div class="brand">${logoHtml(40)}<div><b>بیمه حوادث گاز</b><small>${esc(W.ROLES[st.user?.role] || 'سامانه پرونده خسارت')}</small></div></div>
-    <button class="sq-btn" data-act="notifs" aria-label="اعلان‌ها">${icon('bell')}${n ? `<span class="dot">${fa(n)}</span>` : ''}</button>
+    <div class="bar-tools"><button class="sq-btn" data-act="notifs" aria-label="اعلان‌ها">${icon('bell')}${n ? `<span class="dot">${fa(n)}</span>` : ''}</button>${backBtn()}</div>
   </div></header>`;
 }
 
@@ -2301,7 +2322,7 @@ function viewLanding() {
 
 async function doLogin(username, password) {
   if (!await run(() => B.login(username, password))) return;
-  st.claimId = null; st.enter = true;
+  st.claimId = null; st.enter = true; st.hist = [];
   go('home');
 }
 
@@ -3752,8 +3773,10 @@ const ACTS = {
   jPlay: () => { const j = $('.journey'); j.dataset.play = j.dataset.play === '1' ? '0' : '1'; jSet(+j.dataset.i); },
   toggle: el => { const k = el.dataset.key; st.open.has(k) ? st.open.delete(k) : st.open.add(k); render(); },
   help: helpSheet, guide: guideSheet, notifs: notifSheet, closeSheet,
+  // اگر صفحه‌ها در تاریخچه مرورگر ثبت شده‌اند، از همان مسیر برمی‌گردیم تا دکمه گوشی و این دکمه هماهنگ بمانند
+  back: () => { if (!$('#sheet') && !$('#printdoc') && st.hist.length && histOk()) history.back(); else goBack(); },
   demoLogin: el => { const d = demoList()[+el.dataset.i]; doLogin(d.u, d.p); },
-  logout: async () => { closeSheet(); await run(() => B.logout()); st.user = null; sset('gii.view', null); st.view = 'home'; render(); },
+  logout: async () => { closeSheet(); await run(() => B.logout()); st.user = null; st.hist = []; sset('gii.view', null); st.view = 'home'; render(); },
   theme: () => {
     const next = isDark() ? 'light' : 'dark';
     document.documentElement.dataset.theme = next; lset('gii.theme', next); profileSheet();
@@ -4109,6 +4132,12 @@ function wire() {
   document.addEventListener('pointerout', e => { const p = e.target.closest('.ch-plot'); if (p && !p.contains(e.relatedTarget)) hideChartTips(p.closest('.ch')); });
   document.addEventListener('focusout', e => { const h = e.target.closest('.ch-hit'); if (h && !h.parentElement.contains(e.relatedTarget)) hideChartTips(h.closest('.ch')); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#printdoc')) closePrintDoc(); else closeSheet(); } });
+  // دکمه بازگشت گوشی یا مرورگر
+  window.addEventListener('popstate', () => {
+    if (!st.user) return;
+    if ($('#sheet') || $('#printdoc')) { try { history.pushState({ gii: st.hist.length }, ''); } catch { /* نادیده */ } }
+    goBack();
+  });
 }
 
 // ================= راه‌اندازی =================
